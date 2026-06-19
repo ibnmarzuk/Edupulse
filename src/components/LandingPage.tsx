@@ -15,7 +15,12 @@ import {
   BookMarked,
   Activity,
   Compass,
-  LayoutDashboard
+  LayoutDashboard,
+  Lock,
+  Mail,
+  UserPlus,
+  LogIn,
+  Users2
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -26,6 +31,8 @@ interface LandingPageProps {
   completedAttemptsCount: number;
   counselingSessionsCount: number;
   unlockedITSkillsCount: number;
+  isLoggedIn: boolean;
+  setIsLoggedIn: (login: boolean) => void;
 }
 
 export default function LandingPage({
@@ -35,16 +42,81 @@ export default function LandingPage({
   enrolledCourseCount,
   completedAttemptsCount,
   counselingSessionsCount,
-  unlockedITSkillsCount
+  unlockedITSkillsCount,
+  isLoggedIn,
+  setIsLoggedIn
 }: LandingPageProps) {
   const [typedName, setTypedName] = useState(studentName);
   const [showNameForm, setShowNameForm] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
+  // Authentication State Variables
+  const [authTab, setAuthTab] = useState<'signup' | 'signin'>('signup');
+  const [authName, setAuthName] = useState(studentName || '');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authSuccess, setAuthSuccess] = useState('');
+
+  const handleAuthSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccess('');
+
+    if (authTab === 'signup') {
+      if (!authName.trim()) {
+        setAuthError('Candidate Name is required for registration.');
+        return;
+      }
+      if (!authEmail.includes('@')) {
+        setAuthError('Please enter a valid email address.');
+        return;
+      }
+      if (authPassword.length < 5) {
+        setAuthError('Password must be at least 5 characters.');
+        return;
+      }
+
+      // Success
+      setStudentName(authName.trim());
+      setAuthSuccess(`Registration successful! Welcome back, ${authName.trim()}! Role assigned: STUDENT`);
+      setTimeout(() => {
+        onEnterDashboard('dashboard');
+      }, 1500);
+
+    } else {
+      // Sign In simulation
+      if (!authEmail) {
+        setAuthError('Email address is required.');
+        return;
+      }
+      if (!authPassword) {
+        setAuthError('Password is required.');
+        return;
+      }
+
+      // If user typed in studentName previously or has registered
+      const nameToUse = authName.trim() || studentName || 'EduPulse Learner';
+      setStudentName(nameToUse);
+      setAuthSuccess(`Signed in successfully as ${nameToUse}! Welcome back.`);
+      setTimeout(() => {
+        onEnterDashboard('dashboard');
+      }, 1500);
+    }
+  };
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const handleSubmitName = (e: FormEvent) => {
     e.preventDefault();
     if (typedName.trim()) {
       setStudentName(typedName.trim());
+      setAuthName(typedName.trim());
       setShowNameForm(false);
     }
   };
@@ -137,7 +209,7 @@ export default function LandingPage({
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
               </span>
               <span className="text-[10px] font-mono font-extrabold text-indigo-900 tracking-wider uppercase flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-orange animate-spin" /> Integrated Pre-Varsity Portal Active
+                <Sparkles className="w-3 h-3 text-orange animate-spin" /> Unified Pre-Varsity Portal Active
               </span>
             </div>
 
@@ -154,83 +226,101 @@ export default function LandingPage({
               </p>
             </div>
 
-            {/* Quick-Customize Student Name Glass Card Widget */}
-            <div className="bg-white/60 backdrop-blur-md border border-slate-200/50 rounded-2xl p-4 max-w-md shadow-2xs">
-              {showNameForm ? (
-                <form onSubmit={handleSubmitName} className="space-y-2">
-                  <label className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider block">Change Student Candidate Name</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={typedName}
-                      onChange={(e) => setTypedName(e.target.value)}
-                      placeholder="Candidate full name..."
-                      className="flex-grow bg-white/90 border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none font-bold"
-                      maxLength={32}
-                      required
-                    />
-                    <button 
-                      type="submit" 
-                      className="bg-primary text-white px-4 py-1.5 rounded-xl text-xs font-bold font-button hover:bg-primary/95 transition-all text-center cursor-pointer shadow-xs"
+            {/* Quick-Customize Student Name Glass Card Widget - Only show if student is logged in */}
+            {isLoggedIn && (
+              <div className="bg-white/60 backdrop-blur-md border border-slate-200/50 rounded-2xl p-4 max-w-md shadow-2xs">
+                {showNameForm ? (
+                  <form onSubmit={handleSubmitName} className="space-y-2">
+                    <label className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider block">Change Student Candidate Name</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={typedName}
+                        onChange={(e) => setTypedName(e.target.value)}
+                        placeholder="Candidate full name..."
+                        className="flex-grow bg-white/90 border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs focus:ring-2 focus:ring-primary focus:outline-none font-bold"
+                        maxLength={32}
+                        required
+                      />
+                      <button 
+                        type="submit" 
+                        className="bg-primary text-white px-4 py-1.5 rounded-xl text-xs font-bold font-button hover:bg-primary/95 transition-all text-center cursor-pointer shadow-xs"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center font-heading text-primary font-black border border-indigo-200 shadow-3xs">
+                        {studentName ? studentName.charAt(0).toUpperCase() : 'S'}
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-400 font-mono font-bold uppercase tracking-wider block">PRE-REGISTRATION CARD</span>
+                        <span className="text-slate-800 text-sm font-black font-heading leading-tight">{studentName}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowNameForm(true)}
+                      className="text-xs text-primary font-heading font-extrabold hover:underline transition-all flex items-center gap-0.5"
                     >
-                      Apply
+                      ✏️ Update Profile
                     </button>
                   </div>
-                </form>
-              ) : (
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center font-heading text-primary font-black border border-indigo-200 shadow-3xs">
-                      {studentName ? studentName.charAt(0).toUpperCase() : 'S'}
-                    </div>
-                    <div>
-                      <span className="text-[9px] text-slate-400 font-mono font-bold uppercase tracking-wider block">PRE-REGISTRATION CARD</span>
-                      <span className="text-slate-800 text-sm font-black font-heading leading-tight">{studentName}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowNameForm(true)}
-                    className="text-xs text-primary font-heading font-extrabold hover:underline transition-all flex items-center gap-0.5"
-                  >
-                    ✏️ Update Profile
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* Premium Button Action Arrays */}
             <div className="flex flex-wrap gap-3.5 pt-2">
+              {!isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('auth-gateway')}
+                  className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-wider font-heading hover:bg-primary/95 shadow-md shadow-primary/20 hover:-translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer border border-primary/20"
+                >
+                  Sign In / Sign Up
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => onEnterDashboard('dashboard')}
+                  className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-wider font-heading hover:bg-primary/95 shadow-md shadow-primary/20 hover:-translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer border border-primary/20"
+                >
+                  Go to Student Workspace
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onEnterDashboard('dashboard')}
-                className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-wider font-heading hover:bg-primary/95 shadow-md shadow-primary/20 hover:-translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer border border-primary/20"
-              >
-                Go to Student Cockpit
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onEnterDashboard('courses')}
+                onClick={() => scrollToSection('features-grid')}
                 className="px-6 py-3 border border-slate-200 bg-white/80 backdrop-blur-md text-slate-700 hover:text-slate-900 hover:bg-white rounded-xl font-bold text-xs uppercase tracking-wider font-heading shadow-2xs hover:-translate-y-0.5 transition-all cursor-pointer"
               >
-                View LMS Syllabi
+                View Core Modules
               </button>
             </div>
           </div>
 
           {/* Right Column: Visual Interactive Cockpit Widget Mock with Glassmorphism */}
-          <div className="lg:col-span-5 relative mt-4 lg:mt-0">
+          <div className="lg:col-span-4 lg:col-start-9 relative mt-4 lg:mt-0">
             
-            <div className="bg-white/70 backdrop-blur-xl border border-white/60 rounded-3xl p-6 shadow-2xl space-y-5 relative z-10">
+            <div className="bg-white/70 backdrop-blur-xl border border-white/60 rounded-3xl p-6 shadow-2xl space-y-5 relative z-10 text-left">
               
               {/* Cockpit Card Header */}
               <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse shrink-0" />
-                  <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">PORTAL STATS</span>
+                  <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
+                    {isLoggedIn ? 'YOUR COCKPIT STATS' : 'PLATFORM SUMMARY'}
+                  </span>
                 </div>
-                <div className="px-2 py-0.5 bg-orange/10 text-orange rounded font-mono text-[9px] font-bold tracking-wider">UTME/WAEC DRILL</div>
+                <div className="px-2 py-0.5 bg-orange/10 text-orange rounded font-mono text-[9px] font-bold tracking-wider">
+                  UTME/WAEC DRILL
+                </div>
               </div>
 
               {/* Grid Content */}
@@ -243,7 +333,7 @@ export default function LandingPage({
                     <span className="text-xs font-bold text-slate-800">Syllabi Classes Enrolled</span>
                   </div>
                   <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-md">
-                    {enrolledCourseCount} Registered
+                    {isLoggedIn ? `${enrolledCourseCount} Registered` : '32 Subject Classes'}
                   </span>
                 </div>
 
@@ -254,7 +344,7 @@ export default function LandingPage({
                     <span className="text-xs font-bold text-slate-800">CBT Mock Exams Taken</span>
                   </div>
                   <span className="text-xs font-mono font-bold text-success bg-success/10 px-2 py-1 rounded-md">
-                    {completedAttemptsCount} Completed
+                    {isLoggedIn ? `${completedAttemptsCount} Completed` : '12,500+ Simulated'}
                   </span>
                 </div>
 
@@ -265,7 +355,7 @@ export default function LandingPage({
                     <span className="text-xs font-bold text-slate-800">Active Booked Counseling</span>
                   </div>
                   <span className="text-xs font-mono font-bold text-orange bg-orange/10 px-2 py-1 rounded-md">
-                    {counselingSessionsCount} Sessions
+                    {isLoggedIn ? `${counselingSessionsCount} Sessions` : 'Eminent Guidance Mentors'}
                   </span>
                 </div>
 
@@ -275,8 +365,8 @@ export default function LandingPage({
                     <span className="text-base bg-indigo-50 w-7 h-7 rounded-lg flex items-center justify-center">💻</span>
                     <span className="text-xs font-bold text-slate-800">ICT Badges Conferred</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md mb-0.5">
-                    {unlockedITSkillsCount} Tracks
+                  <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md">
+                    {isLoggedIn ? `${unlockedITSkillsCount} Tracks` : 'HTML/CSS & UI/UX'}
                   </span>
                 </div>
               </div>
@@ -285,10 +375,10 @@ export default function LandingPage({
               <div className="border border-indigo-100 bg-indigo-50/50 rounded-2xl p-4 text-left">
                 <div className="flex justify-between items-center text-[10px] font-mono font-bold text-indigo-900 mb-1.5">
                   <span>PREPARATION PRE-FLIGHT LEVEL</span>
-                  <span>78% READY</span>
+                  <span>{isLoggedIn ? '78% READY' : '100% EXAM-READY TARGET'}</span>
                 </div>
                 <div className="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-success to-emerald-600 h-full rounded-full transition-all" style={{ width: '78%' }}></div>
+                  <div className="bg-gradient-to-r from-success to-emerald-600 h-full rounded-full transition-all" style={{ width: isLoggedIn ? '78%' : '100%' }}></div>
                 </div>
               </div>
             </div>
@@ -311,7 +401,7 @@ export default function LandingPage({
       </div>
 
       {/* 2. THE CHOSEN FEATURES GRID - SHOWCASING ALL CORE CHANNELS */}
-      <div className="space-y-8">
+      <div id="features-grid" className="space-y-8 scroll-mt-20">
         
         {/* Category Header */}
         <div className="text-center max-w-xl mx-auto space-y-2">
@@ -418,6 +508,130 @@ export default function LandingPage({
         </div>
       </div>
 
+      {/* NEW POLISHED INTERACTIVE SIGN IN / SIGN UP SECURE COCKPIT REGISTRATION */}
+      <div id="auth-gateway" className="max-w-xl mx-auto scroll-mt-20">
+        <div className="bg-white/70 backdrop-blur-lg border border-slate-200/60 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 text-left relative overflow-hidden">
+          
+          {/* Subtle graphic accent */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-xl -z-10" />
+          
+          <div className="text-center space-y-2">
+            <div className="inline-flex px-2.5 py-0.5 bg-primary/10 rounded-full text-[9px] font-mono font-black text-primary uppercase tracking-widest">
+              🔒 GATEWAY PORTAL
+            </div>
+            <h3 className="font-heading font-black text-xl sm:text-2xl text-slate-900">
+              Access Learner Space
+            </h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Ready to begin? Join as a candidate to monitor syllabus targets, practice CBT exam metrics, and book mentoring.
+            </p>
+          </div>
+
+          {/* Tab buttons */}
+          <div className="grid grid-cols-2 bg-slate-100/85 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => { setAuthTab('signup'); setAuthError(''); setAuthSuccess(''); }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${authTab === 'signup' ? 'bg-white text-primary shadow-xs font-extrabold' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              Sign Up (Register)
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAuthTab('signin'); setAuthError(''); setAuthSuccess(''); }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${authTab === 'signin' ? 'bg-white text-primary shadow-xs font-extrabold' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              Sign In
+            </button>
+          </div>
+
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            
+            {/* Display message if any */}
+            {authError && (
+              <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-xs text-slate-800 font-sans leading-relaxed">
+                ⚠️ <span className="font-bold text-slate-900">{authError}</span>
+              </div>
+            )}
+
+            {authSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-xs text-slate-800 font-sans leading-relaxed">
+                🚀 <span className="font-black text-emerald-950">{authSuccess}</span>
+              </div>
+            )}
+
+            {authTab === 'signup' && (
+              <div className="space-y-1.5 text-left">
+                <label className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">Candidate Full Name</label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                    <Users2 className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="e.g. Ibrahim Marzuk"
+                    className="w-full bg-white/95 border border-slate-300 rounded-xl pl-9 pr-4 py-2 text-xs focus:ring-2 focus:ring-primary focus:outline-none font-bold"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5 text-left">
+              <label className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">Email Address</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                  <Mail className="w-4 h-4" />
+                </span>
+                <input
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full bg-white/95 border border-slate-300 rounded-xl pl-9 pr-4 py-2 text-xs focus:ring-2 focus:ring-primary focus:outline-none font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-left">
+              <label className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">Secure Password</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                  <Lock className="w-4 h-4" />
+                </span>
+                <input
+                  type="password"
+                  required
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-white/95 border border-slate-300 rounded-xl pl-9 pr-4 py-2 text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Note stating student default role */}
+            <div className="p-3 bg-blue-50/70 backdrop-blur-xs border border-blue-100 rounded-xl text-[10px] text-slate-600 font-sans leading-relaxed">
+              💡 <span className="font-bold text-slate-800">Default Access Privilege:</span> As per system configuration rules, any account created from this landing gateway defaults to <span className="font-bold text-primary uppercase">STUDENT</span> role, authorizing full custom access to the dashboard suite immediately.
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 bg-primary hover:bg-primary/95 text-white rounded-xl text-xs font-bold font-heading uppercase tracking-wider transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {authTab === 'signup' ? 'Create Candidate Account & Enter' : 'Secure Sign In & Enter'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+
+        </div>
+      </div>
+
       {/* Frequently Asked Questions Glass Accordian layout */}
       <div className="space-y-6">
         <div className="text-center max-w-xl mx-auto space-y-2">
@@ -473,17 +687,17 @@ export default function LandingPage({
           <div className="flex flex-col sm:flex-row justify-center items-center gap-3.5 pt-3">
             <button
               type="button"
-              onClick={() => onEnterDashboard('dashboard')}
+              onClick={() => scrollToSection('auth-gateway')}
               className="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-heading font-black text-xs uppercase tracking-widest text-center cursor-pointer shadow-md shadow-indigo-500/15"
             >
-              Enter Learner Cockpit
+              Sign Up Now
             </button>
             <button
               type="button"
-              onClick={() => onEnterDashboard('it_academy')}
+              onClick={() => scrollToSection('features-grid')}
               className="w-full sm:w-auto px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-heading font-black text-xs uppercase tracking-widest text-center cursor-pointer shadow-md"
             >
-              Start IT Career Track
+              Explore Features first
             </button>
           </div>
 

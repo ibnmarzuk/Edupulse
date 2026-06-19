@@ -19,7 +19,15 @@ export default function App() {
   // Global States
   const [activeTab, setActiveTab] = useState<string>('landing');
   const [userRole, setUserRole] = useState<UserRole>('student');
-  const [studentName, setStudentName] = useState<string>('Adebayo Kunle');
+  const [studentName, setStudentName] = useState<string>('');
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setStudentName('');
+    setActiveTab('landing');
+    showNotification("Logged out successfully! Secure session closed.");
+  };
   
   // LMS Enrollments
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>(['c1', 'c4']);
@@ -173,61 +181,52 @@ export default function App() {
 
           {/* Core Navigation Controls */}
           <div className="flex items-center gap-4">
-            
-            {/* Quick Peer Preview Role Swapper (Previewer helper) */}
-            <div className="bg-white/10 p-1 rounded-xl border border-white/10 flex select-none text-[10px] font-mono font-bold leading-none shrink-0">
-              {[
-                { role: 'student', label: 'Student Dashboard' },
-                { role: 'tutor', label: 'Tutor Space' },
-                { role: 'admin', label: 'Admin Panel' }
-              ].map(btn => (
-                <button
-                  key={btn.role}
-                  id={`btn-switcher-${btn.role}`}
-                  type="button"
-                  onClick={() => {
-                    setUserRole(btn.role as UserRole);
-                    if (btn.role === 'admin') {
-                      setActiveTab('admin');
-                    } else if (btn.role === 'tutor') {
-                      setActiveTab('admin'); // Tutors share custom operational controls
-                    } else {
-                      setActiveTab('dashboard');
-                    }
-                    showNotification(`Switched role scope preview to: ${btn.label}`);
-                  }}
-                  className={`py-1.5 px-2 rounded-lg leading-normal transition-all cursor-pointer ${
-                    userRole === btn.role
-                      ? 'bg-success text-white shadow-xs font-bold font-button'
-                      : 'text-white/75 hover:text-white'
-                  }`}
-                >
-                  {btn.role.toUpperCase()}
-                </button>
-              ))}
-            </div>
 
-            {/* User credentials details */}
-            <div className="hidden sm:flex items-center gap-3 border-l border-white/10 pl-4 h-8 text-xs font-sans">
-              <div className="text-right">
-                <span className="font-semibold text-white block">{studentName}</span>
-                <span className="text-[10px] text-white/50 font-mono block font-bold">{userRole.toUpperCase()} COHORT</span>
+            {isLoggedIn ? (
+              <div className="hidden sm:flex items-center gap-3 border-l border-white/10 pl-4 h-8 text-xs font-sans">
+                <div className="text-right">
+                  <span className="font-semibold text-white block">{studentName}</span>
+                  <span className="text-[10px] text-white/50 font-mono block font-bold">{userRole.toUpperCase()} COHORT</span>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-success border border-white/25 flex items-center justify-center text-white font-bold text-xs cursor-pointer" onClick={() => setActiveTab('dashboard')}>
+                  {studentName ? studentName.substring(0, 2).replace(/\s+/g, '').toUpperCase() : 'ST'}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="ml-2 px-2.5 py-1 rounded-lg hover:bg-white/10 text-white transition-all flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider font-bold border border-white/10 cursor-pointer"
+                  title="Logout Session"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-orange shrink-0" />
+                  <span>Logout</span>
+                </button>
               </div>
-              <div className="w-8 h-8 rounded-full bg-success border border-white/25 flex items-center justify-center text-white font-bold text-xs cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-                {studentName ? studentName.substring(0, 2).replace(/\s+/g, '').toUpperCase() : 'ST'}
-              </div>
-            </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const el = document.getElementById('auth-gateway');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-orange hover:bg-orange/90 text-white rounded-xl text-xs font-heading font-extrabold tracking-wider uppercase transition-all shadow-xs cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Get Started</span>
+              </button>
+            )}
 
             {/* Mobile Hamburger menu */}
-            <button
-              id="btn-hamburger"
-              type="button"
-              onClick={() => setMobileMenuOpen(prev => !prev)}
-              className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-all border border-white/10 shrink-0 text-white"
-              aria-label="Toggle menu"
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
+            {isLoggedIn && (
+              <button
+                id="btn-hamburger"
+                type="button"
+                onClick={() => setMobileMenuOpen(prev => !prev)}
+                className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-all border border-white/10 shrink-0 text-white"
+                aria-label="Toggle menu"
+              >
+                <Smartphone className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
         </div>
@@ -237,57 +236,58 @@ export default function App() {
       <div className="flex-1 w-full max-w-7xl mx-auto flex flex-col lg:flex-row h-full">
         
         {/* Sidebar Nav (Large screen) / Collapsible menu Drawer (Mobile) */}
-        <aside className={`bg-white/75 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-200/65 lg:w-60 flex-shrink-0 z-30 transition-all ${
-          mobileMenuOpen ? 'block' : 'hidden lg:block'
-        }`}>
-          <div className="lg:sticky lg:top-16 p-4 space-y-5">
-            <h3 className="hidden lg:block text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest px-2.5">Academic Hub</h3>
-            
-            <nav className="space-y-1.5">
-              {[
-                { id: 'landing', label: '⭐ Welcome Ecosystem', testId: 'sidebar-landing', roles: ['student', 'admin', 'tutor'] },
-                { id: 'dashboard', label: '🏠 Dashboard Space', testId: 'sidebar-dashboard', roles: ['student'] },
-                { id: 'courses', label: '📚 LMS Syllabi Hub', testId: 'sidebar-courses', roles: ['student'] },
-                { id: 'cbt', label: '📝 CBT Exam Center', testId: 'sidebar-cbt', roles: ['student'] },
-                { id: 'counseling', label: '🤝 Counsel & Mentors', testId: 'sidebar-mentors', roles: ['student'] },
-                { id: 'it_academy', label: '🚀 IT Skills Academy', testId: 'sidebar-skills', roles: ['student'] },
-                { id: 'islamic', label: '🕌 Islamic Center', testId: 'sidebar-madrasah', roles: ['student'] },
-                { id: 'resources', label: '📑 Notes & Resources', testId: 'sidebar-library', roles: ['student'] },
-                { id: 'community', label: '💬 Community Hub', testId: 'sidebar-groups', roles: ['student'] },
-                { id: 'admin', label: '⚙️ Workspace Control', testId: 'sidebar-admin', roles: ['admin', 'tutor'] },
-              ].map(item => {
-                // Determine whether to display the tab based on current role preview scope
-                const fitsRole = item.roles.includes('student') || item.roles.includes(userRole);
-                if (!fitsRole) return null;
+        {isLoggedIn && (
+          <aside className={`bg-white/75 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-200/65 lg:w-60 flex-shrink-0 z-30 transition-all ${
+            mobileMenuOpen ? 'block' : 'hidden lg:block'
+          }`}>
+            <div className="lg:sticky lg:top-16 p-4 space-y-5">
+              <h3 className="hidden lg:block text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest px-2.5">Academic Hub</h3>
+              
+              <nav className="space-y-1.5">
+                {[
+                  { id: 'dashboard', label: '🏠 Dashboard Space', testId: 'sidebar-dashboard', roles: ['student'] },
+                  { id: 'courses', label: '📚 LMS Syllabi Hub', testId: 'sidebar-courses', roles: ['student'] },
+                  { id: 'cbt', label: '📝 CBT Exam Center', testId: 'sidebar-cbt', roles: ['student'] },
+                  { id: 'counseling', label: '🤝 Counsel & Mentors', testId: 'sidebar-mentors', roles: ['student'] },
+                  { id: 'it_academy', label: '🚀 IT Skills Academy', testId: 'sidebar-skills', roles: ['student'] },
+                  { id: 'islamic', label: '🕌 Islamic Center', testId: 'sidebar-madrasah', roles: ['student'] },
+                  { id: 'resources', label: '📑 Notes & Resources', testId: 'sidebar-library', roles: ['student'] },
+                  { id: 'community', label: '💬 Community Hub', testId: 'sidebar-groups', roles: ['student'] },
+                  { id: 'admin', label: '⚙️ Workspace Control', testId: 'sidebar-admin', roles: ['admin', 'tutor'] },
+                ].map(item => {
+                  // Determine whether to display the tab based on current role preview scope
+                  const fitsRole = item.roles.includes('student') || item.roles.includes(userRole);
+                  if (!fitsRole) return null;
 
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    id={item.testId}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full text-left py-2 md:py-2.5 px-3 rounded-lg text-xs font-bold font-button tracking-tight transition-all flex items-center justify-between ${
-                      isActive
-                        ? 'bg-blue-50/70 backdrop-blur-xs text-primary border-l-4 border-primary rounded-r-lg font-extrabold shadow-2xs'
-                        : 'hover:bg-slate-50 text-slate-600 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      id={item.testId}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full text-left py-2 md:py-2.5 px-3 rounded-lg text-xs font-bold font-button tracking-tight transition-all flex items-center justify-between ${
+                        isActive
+                          ? 'bg-blue-50/70 backdrop-blur-xs text-primary border-l-4 border-primary rounded-r-lg font-extrabold shadow-2xs'
+                          : 'hover:bg-slate-50 text-slate-600 hover:text-slate-900 font-medium'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
 
-            {/* Quick credentials details inside sidebar block */}
-            <div className="pt-4 border-t border-gray-100 italic font-sans text-[10.5px] text-gray-500 leading-normal px-2.5">
-              EduPulse v1.4 preview. You are currently viewing simulated data for Nigerian secondary and university cohorts.
+              {/* Quick credentials details inside sidebar block */}
+              <div className="pt-4 border-t border-gray-100 italic font-sans text-[10.5px] text-gray-500 leading-normal px-2.5">
+                EduPulse v1.4 preview. You are currently viewing simulated data for Nigerian secondary and university cohorts.
+              </div>
             </div>
-          </div>
-        </aside>
+          </aside>
+        )}
 
         {/* Sandbox Content Main Viewport */}
-        <main className="flex-grow p-4 sm:p-6 lg:p-8 min-w-0 min-h-[500px]">
+        <main className={`flex-grow p-4 sm:p-6 lg:p-8 min-w-0 min-h-[500px] ${!isLoggedIn ? 'max-w-6xl mx-auto w-full' : ''}`}>
           
           {/* Active tab rendered container */}
           {activeTab === 'landing' && (
@@ -295,6 +295,7 @@ export default function App() {
               studentName={studentName}
               setStudentName={setStudentName}
               onEnterDashboard={(tab) => {
+                setIsLoggedIn(true); // Mark logged in when entering dashboard
                 setActiveTab(tab);
                 showNotification(`Redirected to: ${tab.toUpperCase()} Space`);
               }}
@@ -302,6 +303,8 @@ export default function App() {
               completedAttemptsCount={studentAttempts.length}
               counselingSessionsCount={bookings.length}
               unlockedITSkillsCount={unlockedITSkills.length}
+              isLoggedIn={isLoggedIn}
+              setIsLoggedIn={setIsLoggedIn}
             />
           )}
 
