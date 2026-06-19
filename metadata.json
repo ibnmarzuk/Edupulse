@@ -1,0 +1,6 @@
+{
+  "name": "EduPulse",
+  "description": "A mobile-first educational ecosystem for African students featuring an LMS, CBT mock exams (JAMB, WAEC, NECO), student counseling, mentor discovery, Islamic learning center, and active student community rooms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
